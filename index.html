@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DUEL ZONE</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+ 
+:root{
+  --red:#ff2d55;
+  --orange:#ff9500;
+  --yellow:#ffcc00;
+  --blue:#0a84ff;
+  --bg:#0a0a0f;
+}
+ 
+body{
+  background:var(--bg);
+  font-family:'Rajdhani',sans-serif;
+  color:#fff;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+ 
+/* ===== GRID BG ===== */
+body::before{
+  content:'';
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  background-image:
+    linear-gradient(rgba(255,45,85,0.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,45,85,0.05) 1px,transparent 1px);
+  background-size:50px 50px;
+  pointer-events:none;z-index:0;
+}
+ 
+/* ===== SCANLINES ===== */
+body::after{
+  content:'';
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.04) 2px,rgba(0,0,0,0.04) 4px);
+  pointer-events:none;z-index:0;
+}
+ 
+/* ===== STARS ===== */
+#stars{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:0;
+}
+.star{
+  position:absolute;background:#fff;border-radius:50%;
+  animation:twinkle 2s infinite alternate;
+}
+@keyframes twinkle{from{opacity:.15}to{opacity:1}}
+ 
+/* ===== SCREENS ===== */
+.screen{
+  position:relative;z-index:1;
+  display:none;
+  flex-direction:column;align-items:center;justify-content:center;
+  min-height:100vh;padding:2rem 1.5rem;
+  animation:fadeIn .5s ease;
+}
+.screen.active{display:flex;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+ 
+/* ===== WELCOME SCREEN ===== */
+.logo-hex{
+  width:120px;height:120px;
+  background:linear-gradient(135deg,var(--red),var(--orange));
+  clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  display:flex;align-items:center;justify-content:center;
+  font-size:52px;margin:0 auto 1.2rem;
+  animation:hexPulse 2.5s infinite ease-in-out;
+  box-shadow:0 0 50px rgba(255,45,85,.7);
+}
+@keyframes hexPulse{
+  0%,100%{transform:scale(1) rotate(0deg);box-shadow:0 0 50px rgba(255,45,85,.7);}
+  50%{transform:scale(1.07) rotate(3deg);box-shadow:0 0 80px rgba(255,149,0,.9);}
+}
+ 
+.game-title{
+  font-family:'Orbitron',monospace;
+  font-size:clamp(2rem,6vw,3.2rem);font-weight:900;
+  background:linear-gradient(90deg,var(--red),var(--orange),var(--yellow));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  letter-spacing:5px;
+  animation:glowTitle 3s infinite alternate;
+  text-align:center;
+}
+@keyframes glowTitle{
+  from{filter:drop-shadow(0 0 8px rgba(255,45,85,.5));}
+  to{filter:drop-shadow(0 0 25px rgba(255,149,0,.9));}
+}
+ 
+.game-sub{
+  font-size:.95rem;color:#666;letter-spacing:7px;
+  text-transform:uppercase;margin-top:.4rem;text-align:center;
+}
+ 
+.badges{
+  display:flex;gap:10px;flex-wrap:wrap;
+  justify-content:center;margin:1.2rem 0;
+}
+.badge{
+  padding:5px 16px;border-radius:20px;
+  font-size:.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+}
+.b-red{background:rgba(255,45,85,.15);border:1px solid var(--red);color:var(--red);}
+.b-ora{background:rgba(255,149,0,.15);border:1px solid var(--orange);color:var(--orange);}
+.b-yel{background:rgba(255,204,0,.15);border:1px solid var(--yellow);color:var(--yellow);}
+ 
+.info-box{
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,45,85,.25);
+  border-radius:14px;padding:1.4rem 1.8rem;
+  margin:1rem 0;width:100%;max-width:440px;
+}
+.info-row{
+  display:flex;align-items:center;gap:12px;
+  padding:.55rem 0;border-bottom:1px solid rgba(255,255,255,.06);
+  font-size:1rem;
+}
+.info-row:last-child{border-bottom:none;}
+.info-row .ico{font-size:1.2rem;width:28px;text-align:center;}
+.info-row .lbl{color:#aaa;flex:1;}
+.info-row .val{color:var(--orange);font-weight:700;letter-spacing:1px;}
+ 
+.btn-start{
+  background:linear-gradient(135deg,var(--red),var(--orange));
+  border:none;border-radius:10px;color:#fff;
+  font-family:'Orbitron',monospace;
+  font-size:1.05rem;font-weight:700;letter-spacing:3px;
+  padding:1rem 3.2rem;cursor:pointer;
+  margin-top:1.2rem;position:relative;overflow:hidden;
+  box-shadow:0 0 35px rgba(255,45,85,.55);
+  transition:transform .2s,box-shadow .2s;
+  animation:btnGlow 2s infinite;
+}
+@keyframes btnGlow{
+  0%,100%{box-shadow:0 0 30px rgba(255,45,85,.55);}
+  50%{box-shadow:0 0 65px rgba(255,149,0,.85),0 0 100px rgba(255,45,85,.3);}
+}
+.btn-start::before{
+  content:'';position:absolute;top:-50%;left:-60%;
+  width:35%;height:200%;
+  background:rgba(255,255,255,.18);
+  transform:skewX(-20deg);
+  animation:shine 3s infinite;
+}
+@keyframes shine{0%{left:-60%}100%{left:150%}}
+.btn-start:hover{transform:scale(1.06) translateY(-3px);}
+.btn-start:active{transform:scale(.98);}
+ 
+/* ===== PLAYER SCREENS ===== */
+.p-card{
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:18px;padding:2.5rem 2rem;
+  text-align:center;width:100%;max-width:420px;
+}
+ 
+.step-tag{
+  font-family:'Orbitron',monospace;
+  font-size:.7rem;letter-spacing:4px;color:#555;margin-bottom:1.2rem;
+}
+ 
+.avatar{
+  width:90px;height:90px;border-radius:50%;
+  margin:0 auto 1.2rem;
+  display:flex;align-items:center;justify-content:center;
+  font-size:2.8rem;
+  animation:float 3s ease-in-out infinite;
+}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+ 
+.av-p1{
+  background:radial-gradient(circle,rgba(255,45,85,.3),transparent);
+  border:2px solid var(--red);
+  box-shadow:0 0 35px rgba(255,45,85,.45);
+}
+.av-p2{
+  background:radial-gradient(circle,rgba(10,132,255,.3),transparent);
+  border:2px solid var(--blue);
+  box-shadow:0 0 35px rgba(10,132,255,.45);
+}
+ 
+.p-label{
+  font-family:'Orbitron',monospace;
+  font-size:1.5rem;font-weight:900;margin-bottom:.35rem;
+}
+.p1-color{color:var(--red);}
+.p2-color{color:var(--blue);}
+ 
+.p-hint{color:#555;font-size:.88rem;letter-spacing:2px;text-transform:uppercase;margin-bottom:1.5rem;}
+ 
+.name-inp{
+  width:100%;padding:.9rem 1.2rem;
+  background:rgba(255,255,255,.06);
+  border-radius:10px;outline:none;
+  font-family:'Rajdhani',sans-serif;
+  font-size:1.25rem;font-weight:600;color:#fff;
+  text-align:center;letter-spacing:2px;
+  transition:border-color .3s,box-shadow .3s;
+}
+.inp-p1{border:2px solid rgba(255,45,85,.35);}
+.inp-p1:focus{border-color:var(--red);box-shadow:0 0 20px rgba(255,45,85,.3);}
+.inp-p2{border:2px solid rgba(10,132,255,.35);}
+.inp-p2:focus{border-color:var(--blue);box-shadow:0 0 20px rgba(10,132,255,.3);}
+ 
+.btn-next{
+  width:100%;padding:.9rem;border:none;border-radius:10px;
+  font-family:'Orbitron',monospace;font-size:.85rem;
+  font-weight:700;letter-spacing:3px;cursor:pointer;
+  margin-top:1.5rem;transition:transform .2s,box-shadow .2s;
+  text-transform:uppercase;
+}
+.btn-p1{
+  background:linear-gradient(135deg,var(--red),#c2185b);color:#fff;
+  box-shadow:0 0 20px rgba(255,45,85,.4);
+}
+.btn-p1:hover{transform:scale(1.04);box-shadow:0 0 40px rgba(255,45,85,.7);}
+.btn-p2{
+  background:linear-gradient(135deg,var(--blue),#1565c0);color:#fff;
+  box-shadow:0 0 20px rgba(10,132,255,.4);
+}
+.btn-p2:hover{transform:scale(1.04);box-shadow:0 0 40px rgba(10,132,255,.7);}
+.btn-next:active{transform:scale(.97);}
+ 
+/* shake on empty */
+@keyframes shake{
+  0%,100%{transform:translateX(0)}
+  20%,60%{transform:translateX(-8px)}
+  40%,80%{transform:translateX(8px)}
+}
+.shake{animation:shake .35s ease;}
+ 
+/* ===== ARENA SCREEN ===== */
+.arena-wrap{text-align:center;padding:1rem;}
+ 
+.ready-txt{
+  font-size:.9rem;color:#555;letter-spacing:4px;
+  text-transform:uppercase;margin-bottom:.8rem;
+}
+ 
+.names-row{
+  display:flex;align-items:center;justify-content:center;
+  gap:1.2rem;flex-wrap:wrap;margin:1rem 0 1.5rem;
+}
+.vs-txt{
+  font-family:'Orbitron',monospace;font-size:3.8rem;font-weight:900;
+  background:linear-gradient(135deg,var(--red),var(--yellow),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:glowTitle 2s infinite alternate;
+  line-height:1;
+}
+.name-chip{
+  padding:.7rem 1.6rem;border-radius:30px;
+  font-family:'Orbitron',monospace;font-size:1rem;font-weight:700;letter-spacing:2px;
+  animation:chipFloat 3s ease-in-out infinite;
+}
+.chip-p1{
+  background:rgba(255,45,85,.12);border:2px solid var(--red);color:var(--red);
+  box-shadow:0 0 20px rgba(255,45,85,.3);
+}
+.chip-p2{
+  background:rgba(10,132,255,.12);border:2px solid var(--blue);color:var(--blue);
+  box-shadow:0 0 20px rgba(10,132,255,.3);
+}
+@keyframes chipFloat{
+  0%,100%{transform:translateY(0);}
+  50%{transform:translateY(-6px);}
+}
+ 
+.arena-headline{
+  font-family:'Orbitron',monospace;font-size:clamp(1.2rem,4vw,2rem);
+  font-weight:900;color:#fff;margin:1rem 0 2rem;
+  text-shadow:0 0 25px rgba(255,204,0,.6);
+  letter-spacing:3px;
+}
+ 
+.btn-play{
+  background:linear-gradient(135deg,var(--yellow),var(--orange));
+  border:none;border-radius:10px;color:#0a0a0f;
+  font-family:'Orbitron',monospace;font-size:1.15rem;font-weight:900;
+  letter-spacing:3px;padding:1.1rem 4rem;cursor:pointer;
+  box-shadow:0 0 50px rgba(255,204,0,.65);
+  animation:btnGlow2 2s infinite;
+  transition:transform .2s;
+}
+@keyframes btnGlow2{
+  0%,100%{box-shadow:0 0 40px rgba(255,204,0,.6);}
+  50%{box-shadow:0 0 80px rgba(255,149,0,.9),0 0 120px rgba(255,204,0,.4);}
+}
+.btn-play:hover{transform:scale(1.07);}
+.btn-play:active{transform:scale(.97);}
+ 
+/* countdown overlay */
+#countdown{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(10,10,15,.95);
+  display:none;align-items:center;justify-content:center;
+  z-index:100;flex-direction:column;
+}
+#countdown.show{display:flex;}
+.cd-num{
+  font-family:'Orbitron',monospace;font-size:clamp(5rem,20vw,10rem);
+  font-weight:900;
+  animation:cdPop .9s ease;
+}
+@keyframes cdPop{
+  0%{transform:scale(2);opacity:0;}
+  60%{transform:scale(.9);opacity:1;}
+  100%{transform:scale(1);opacity:1;}
+}
+.cd-txt{
+  font-family:'Orbitron',monospace;font-size:1rem;
+  letter-spacing:5px;color:#666;margin-top:1rem;text-transform:uppercase;
+}
+ 
+/* ===== GAME SCREEN ===== */
+.game-header{
+  width:100%;max-width:700px;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:1rem;margin-bottom:2rem;flex-wrap:wrap;
+}
+.hp-block{text-align:center;flex:1;}
+.hp-name{
+  font-family:'Orbitron',monospace;font-size:.75rem;
+  letter-spacing:3px;margin-bottom:.5rem;
+}
+.hp-bar-wrap{
+  background:rgba(255,255,255,.08);border-radius:20px;height:14px;
+  overflow:hidden;margin-bottom:.3rem;
+  border:1px solid rgba(255,255,255,.1);
+}
+.hp-bar{height:100%;border-radius:20px;transition:width .4s ease;}
+.hp-p1-bar{background:linear-gradient(90deg,#ff2d55,#ff6b6b);}
+.hp-p2-bar{background:linear-gradient(90deg,#0a84ff,#64b5f6);}
+.hp-val{font-size:.85rem;color:#888;font-weight:600;}
+ 
+.vs-small{
+  font-family:'Orbitron',monospace;font-size:1.4rem;font-weight:900;color:#333;
+}
+ 
+.game-body{
+  width:100%;max-width:700px;
+  background:rgba(255,255,255,.02);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:16px;padding:2rem;
+  text-align:center;margin-bottom:1.5rem;
+}
+.turn-badge{
+  display:inline-block;
+  padding:.35rem 1.2rem;border-radius:20px;
+  font-family:'Orbitron',monospace;font-size:.7rem;
+  letter-spacing:3px;margin-bottom:1.5rem;
+}
+.turn-p1{background:rgba(255,45,85,.15);border:1px solid var(--red);color:var(--red);}
+.turn-p2{background:rgba(10,132,255,.15);border:1px solid var(--blue);color:var(--blue);}
+ 
+.action-title{
+  font-family:'Orbitron',monospace;font-size:1.1rem;font-weight:700;
+  color:#fff;margin-bottom:.4rem;letter-spacing:2px;
+}
+.action-sub{color:#555;font-size:.9rem;letter-spacing:1px;margin-bottom:1.8rem;}
+ 
+.action-btns{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:12px;
+  max-width:380px;margin:0 auto;
+}
+.act-btn{
+  padding:.9rem .5rem;border:none;border-radius:10px;
+  font-family:'Orbitron',monospace;font-size:.7rem;font-weight:700;
+  letter-spacing:2px;cursor:pointer;transition:transform .2s,box-shadow .2s;
+  text-transform:uppercase;
+}
+.act-btn:hover{transform:scale(1.05);}
+.act-btn:active{transform:scale(.95);}
+.a-attack{background:linear-gradient(135deg,#ff2d55,#c2185b);color:#fff;box-shadow:0 0 15px rgba(255,45,85,.4);}
+.a-heavy{background:linear-gradient(135deg,#ff6500,#e65100);color:#fff;box-shadow:0 0 15px rgba(255,101,0,.4);}
+.a-heal{background:linear-gradient(135deg,#00b894,#00695c);color:#fff;box-shadow:0 0 15px rgba(0,184,148,.4);}
+.a-shield{background:linear-gradient(135deg,#6c63ff,#4527a0);color:#fff;box-shadow:0 0 15px rgba(108,99,255,.4);}
+ 
+/* log */
+.log-box{
+  width:100%;max-width:700px;
+  background:rgba(0,0,0,.3);
+  border:1px solid rgba(255,255,255,.06);
+  border-radius:10px;padding:1rem 1.2rem;
+  max-height:160px;overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:#333 transparent;
+}
+.log-entry{
+  font-size:.88rem;padding:.3rem 0;
+  border-bottom:1px solid rgba(255,255,255,.04);
+  color:#888;
+}
+.log-entry:last-child{border-bottom:none;}
+.log-entry span{font-weight:700;}
+.log-atk{color:#ff6b6b;}
+.log-hvy{color:#ff9800;}
+.log-heal{color:#00e5a0;}
+.log-shld{color:#9c88ff;}
+.log-dmg{color:#ff2d55;}
+.log-miss{color:#666;}
+ 
+/* winner screen */
+#winner-screen{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(10,10,15,.97);
+  display:none;align-items:center;justify-content:center;
+  z-index:200;flex-direction:column;text-align:center;padding:2rem;
+}
+#winner-screen.show{display:flex;animation:fadeIn .5s ease;}
+.trophy{font-size:5rem;animation:tropPop .6s .2s both;}
+@keyframes tropPop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.winner-label{
+  font-family:'Orbitron',monospace;font-size:.8rem;
+  letter-spacing:5px;color:#888;margin:.8rem 0 .4rem;
+}
+.winner-name{
+  font-family:'Orbitron',monospace;
+  font-size:clamp(2rem,7vw,3.5rem);font-weight:900;
+  background:linear-gradient(90deg,var(--yellow),var(--orange));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:glowTitle 2s infinite alternate;
+  margin-bottom:.5rem;
+}
+.winner-sub{color:#555;letter-spacing:3px;font-size:.9rem;margin-bottom:2rem;}
+.btn-rematch{
+  background:linear-gradient(135deg,var(--yellow),var(--orange));
+  border:none;border-radius:10px;color:#0a0a0f;
+  font-family:'Orbitron',monospace;font-size:1rem;font-weight:900;
+  letter-spacing:3px;padding:.9rem 2.5rem;cursor:pointer;
+  box-shadow:0 0 40px rgba(255,204,0,.6);
+  transition:transform .2s;
+}
+.btn-rematch:hover{transform:scale(1.06);}
+ 
+</style>
+</head>
+<body>
+ 
+<div id="stars"></div>
+ 
+<!-- SCREEN 1: WELCOME -->
+<div class="screen active" id="s-welcome">
+  <div class="logo-hex">⚔️</div>
+  <h1 class="game-title">DUEL ZONE</h1>
+  <p class="game-sub">2 Player Arena</p>
+  <div class="badges">
+    <span class="badge b-red">2 Players</span>
+    <span class="badge b-ora">Real Time</span>
+    <span class="badge b-yel">Turn Based</span>
+  </div>
+  <div class="info-box">
+    <div class="info-row"><span class="ico">🎮</span><span class="lbl">Game Mode</span><span class="val">PVP</span></div>
+    <div class="info-row"><span class="ico">👥</span><span class="lbl">Players Required</span><span class="val">2</span></div>
+    <div class="info-row"><span class="ico">🏆</span><span class="lbl">Win Condition</span><span class="val">Last Standing</span></div>
+    <div class="info-row"><span class="ico">⚡</span><span class="lbl">Difficulty</span><span class="val">Extreme</span></div>
+  </div>
+  <button class="btn-start" onclick="show('s-p1')">▶ START GAME</button>
+</div>
+ 
+<!-- SCREEN 2: PLAYER 1 -->
+<div class="screen" id="s-p1">
+  <div class="p-card">
+    <p class="step-tag">— STEP 1 OF 2 —</p>
+    <div class="avatar av-p1">🔴</div>
+    <h2 class="p-label p1-color">PLAYER ONE</h2>
+    <p class="p-hint">Enter your callsign</p>
+    <input class="name-inp inp-p1" id="inp-p1" type="text" placeholder="Your Name..." maxlength="14" autocomplete="off"/>
+    <button class="btn-next btn-p1" onclick="goP2()">NEXT →</button>
+  </div>
+</div>
+ 
+<!-- SCREEN 3: PLAYER 2 -->
+<div class="screen" id="s-p2">
+  <div class="p-card">
+    <p class="step-tag">— STEP 2 OF 2 —</p>
+    <div class="avatar av-p2">🔵</div>
+    <h2 class="p-label p2-color">PLAYER TWO</h2>
+    <p class="p-hint">Enter your callsign</p>
+    <input class="name-inp inp-p2" id="inp-p2" type="text" placeholder="Your Name..." maxlength="14" autocomplete="off"/>
+    <button class="btn-next btn-p2" onclick="goArena()">ENTER ARENA →</button>
+  </div>
+</div>
+ 
+<!-- SCREEN 4: ARENA READY -->
+<div class="screen" id="s-arena">
+  <div class="arena-wrap">
+    <p class="ready-txt">⚡ Arena is Ready ⚡</p>
+    <div class="names-row">
+      <span class="name-chip chip-p1" id="arena-p1">P1</span>
+      <div class="vs-txt">VS</div>
+      <span class="name-chip chip-p2" id="arena-p2">P2</span>
+    </div>
+    <h2 class="arena-headline">⚔️ THE DUEL BEGINS ⚔️</h2>
+    <button class="btn-play" onclick="startCountdown()">🎮 PLAY NOW</button>
+  </div>
+</div>
+ 
+<!-- SCREEN 5: GAME -->
+<div class="screen" id="s-game">
+  <div class="game-header">
+    <div class="hp-block">
+      <div class="hp-name p1-color" id="gh-p1">PLAYER 1</div>
+      <div class="hp-bar-wrap"><div class="hp-bar hp-p1-bar" id="bar-p1" style="width:100%"></div></div>
+      <div class="hp-val"><span id="hp-p1">100</span> HP</div>
+    </div>
+    <div class="vs-small">VS</div>
+    <div class="hp-block">
+      <div class="hp-name p2-color" id="gh-p2">PLAYER 2</div>
+      <div class="hp-bar-wrap"><div class="hp-bar hp-p2-bar" id="bar-p2" style="width:100%"></div></div>
+      <div class="hp-val"><span id="hp-p2">100</span> HP</div>
+    </div>
+  </div>
+ 
+  <div class="game-body">
+    <div class="turn-badge" id="turn-badge">PLAYER 1's TURN</div>
+    <div class="action-title">Choose your move</div>
+    <div class="action-sub" id="action-sub">What will you do?</div>
+    <div class="action-btns">
+      <button class="act-btn a-attack" onclick="doAction('attack')">⚔️ Attack<br><small>10–20 dmg</small></button>
+      <button class="act-btn a-heavy"  onclick="doAction('heavy')">💥 Heavy<br><small>20–35 dmg</small></button>
+      <button class="act-btn a-heal"   onclick="doAction('heal')">💊 Heal<br><small>+15–25 hp</small></button>
+      <button class="act-btn a-shield" onclick="doAction('shield')">🛡️ Shield<br><small>Block next</small></button>
+    </div>
+  </div>
+ 
+  <div class="log-box" id="log-box"></div>
+</div>
+ 
+<!-- COUNTDOWN OVERLAY -->
+<div id="countdown">
+  <div class="cd-num" id="cd-num">3</div>
+  <div class="cd-txt">Get Ready...</div>
+</div>
+ 
+<!-- WINNER OVERLAY -->
+<div id="winner-screen">
+  <div class="trophy">🏆</div>
+  <div class="winner-label">WINNER</div>
+  <div class="winner-name" id="winner-name">PLAYER 1</div>
+  <div class="winner-sub">VICTORY ACHIEVED</div>
+  <button class="btn-rematch" onclick="rematch()">🔄 PLAY AGAIN</button>
+</div>
+ 
+<script>
+// ===== STARS =====
+const starsEl = document.getElementById('stars');
+for(let i=0;i<70;i++){
+  const s=document.createElement('div');
+  s.className='star';
+  const sz=Math.random()*2.5+.5;
+  s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;animation-delay:${Math.random()*3}s;animation-duration:${1.5+Math.random()*2}s;`;
+  starsEl.appendChild(s);
+}
+ 
+// ===== SCREEN MANAGER =====
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+ 
+// ===== PLAYER NAMES =====
+let p1Name='', p2Name='';
+ 
+function goP2(){
+  const v=document.getElementById('inp-p1').value.trim();
+  if(!v){shake('inp-p1');return;}
+  p1Name=v.toUpperCase();
+  show('s-p2');
+  setTimeout(()=>document.getElementById('inp-p2').focus(),300);
+}
+ 
+function goArena(){
+  const v=document.getElementById('inp-p2').value.trim();
+  if(!v){shake('inp-p2');return;}
+  p2Name=v.toUpperCase();
+  document.getElementById('arena-p1').textContent=p1Name;
+  document.getElementById('arena-p2').textContent=p2Name;
+  show('s-arena');
+}
+ 
+function shake(id){
+  const el=document.getElementById(id);
+  el.classList.add('shake');
+  setTimeout(()=>el.classList.remove('shake'),400);
+}
+ 
+document.getElementById('inp-p1').addEventListener('keydown',e=>{if(e.key==='Enter')goP2();});
+document.getElementById('inp-p2').addEventListener('keydown',e=>{if(e.key==='Enter')goArena();});
+ 
+// ===== COUNTDOWN =====
+function startCountdown(){
+  const overlay=document.getElementById('countdown');
+  const numEl=document.getElementById('cd-num');
+  overlay.classList.add('show');
+  let n=3;
+  numEl.textContent=n;
+  numEl.style.color='#ff2d55';
+  const iv=setInterval(()=>{
+    n--;
+    if(n>0){
+      numEl.style.animation='none';
+      void numEl.offsetWidth;
+      numEl.style.animation='cdPop .9s ease';
+      numEl.textContent=n;
+      numEl.style.color=n===2?'#ff9500':'#ffcc00';
+    } else {
+      numEl.style.animation='none';
+      void numEl.offsetWidth;
+      numEl.style.animation='cdPop .9s ease';
+      numEl.textContent='FIGHT!';
+      numEl.style.color='#00e5a0';
+      numEl.style.fontSize='clamp(3rem,12vw,6rem)';
+      clearInterval(iv);
+      setTimeout(()=>{
+        overlay.classList.remove('show');
+        numEl.style.fontSize='';
+        initGame();
+        show('s-game');
+      },900);
+    }
+  },1000);
+}
+ 
+// ===== GAME ENGINE =====
+let hp={p1:100,p2:100};
+let turn='p1'; // 'p1' or 'p2'
+let shielded={p1:false,p2:false};
+const MAX_HP=100;
+ 
+function initGame(){
+  hp={p1:100,p2:100};
+  turn='p1';
+  shielded={p1:false,p2:false};
+  document.getElementById('log-box').innerHTML='';
+  document.getElementById('gh-p1').textContent=p1Name;
+  document.getElementById('gh-p2').textContent=p2Name;
+  updateUI();
+  addLog(`⚔️ <span>DUEL STARTED!</span> ${p1Name} goes first!`,'');
+}
+ 
+function rand(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+ 
+function doAction(type){
+  const attacker=turn;
+  const defender=turn==='p1'?'p2':'p1';
+  const aName=attacker==='p1'?p1Name:p2Name;
+  const dName=defender==='p1'?p1Name:p2Name;
+ 
+  let logMsg='';
+ 
+  if(type==='attack'){
+    let dmg=rand(10,20);
+    if(shielded[defender]){
+      dmg=Math.floor(dmg*.3);
+      logMsg=`⚔️ <span class="log-atk">${aName}</span> attacked! <span class="log-shld">${dName}'s shield absorbed most damage!</span> (-${dmg} HP)`;
+    } else {
+      logMsg=`⚔️ <span class="log-atk">${aName}</span> attacked <span>${dName}</span> for <span class="log-dmg">${dmg} damage!</span>`;
+    }
+    hp[defender]=Math.max(0,hp[defender]-dmg);
+    shielded[defender]=false;
+  }
+  else if(type==='heavy'){
+    const miss=Math.random()<.25;
+    if(miss){
+      logMsg=`💥 <span class="log-hvy">${aName}</span> tried a heavy attack... <span class="log-miss">MISSED!</span>`;
+    } else {
+      let dmg=rand(20,35);
+      if(shielded[defender]){
+        dmg=Math.floor(dmg*.4);
+        logMsg=`💥 <span class="log-hvy">${aName}</span> heavy attacked! <span class="log-shld">${dName} shielded!</span> (-${dmg} HP)`;
+      } else {
+        logMsg=`💥 <span class="log-hvy">${aName}</span> HEAVY ATTACKED <span>${dName}</span> for <span class="log-dmg">${dmg} DAMAGE!</span>`;
+      }
+      hp[defender]=Math.max(0,hp[defender]-dmg);
+      shielded[defender]=false;
+    }
+  }
+  else if(type==='heal'){
+    const h=rand(15,25);
+    hp[attacker]=Math.min(MAX_HP,hp[attacker]+h);
+    logMsg=`💊 <span class="log-heal">${aName}</span> healed for <span class="log-heal">+${h} HP!</span>`;
+  }
+  else if(type==='shield'){
+    shielded[attacker]=true;
+    logMsg=`🛡️ <span class="log-shld">${aName}</span> raised their shield! (next attack reduced)`;
+  }
+ 
+  addLog(logMsg,'');
+ 
+  if(hp[defender]<=0){
+    setTimeout(()=>showWinner(aName),400);
+    return;
+  }
+ 
+  turn=defender;
+  updateUI();
+}
+ 
+function updateUI(){
+  document.getElementById('hp-p1').textContent=hp.p1;
+  document.getElementById('hp-p2').textContent=hp.p2;
+  document.getElementById('bar-p1').style.width=hp.p1+'%';
+  document.getElementById('bar-p2').style.width=hp.p2+'%';
+ 
+  const badge=document.getElementById('turn-badge');
+  const sub=document.getElementById('action-sub');
+  if(turn==='p1'){
+    badge.textContent=p1Name+"'s TURN";
+    badge.className='turn-badge turn-p1';
+    sub.textContent=p1Name+', choose your move!';
+  } else {
+    badge.textContent=p2Name+"'s TURN";
+    badge.className='turn-badge turn-p2';
+    sub.textContent=p2Name+', choose your move!';
+  }
+}
+ 
+function addLog(msg){
+  const box=document.getElementById('log-box');
+  const d=document.createElement('div');
+  d.className='log-entry';
+  d.innerHTML=msg;
+  box.insertBefore(d,box.firstChild);
+}
+ 
+function showWinner(name){
+  document.getElementById('winner-name').textContent=name;
+  document.getElementById('winner-screen').classList.add('show');
+}
+ 
+function rematch(){
+  document.getElementById('winner-screen').classList.remove('show');
+  show('s-arena');
+}
+</script>
+</body>
+</html>
